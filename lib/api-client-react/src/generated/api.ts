@@ -30,6 +30,7 @@ import type {
   GeminiImageOutput,
   GeminiMessage,
   GeminiMessageInput,
+  GeminiVisionInput,
   GemmaModel,
   HealthStatus,
   LearningSession,
@@ -573,6 +574,77 @@ export const useSendGeminiMessage = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSendGeminiMessageMutationOptions(options));
+    }
+
+export const getAnalyzeVisionUrl = () => {
+
+
+
+
+  return `/api/gemini/vision`
+}
+
+/**
+ * @summary Analyze an image with Gemini Vision (SSE stream)
+ */
+export const analyzeVision = async (geminiVisionInput: GeminiVisionInput, options?: RequestInit): Promise<unknown> => {
+
+  return customFetch<unknown>(getAnalyzeVisionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      geminiVisionInput,)
+  }
+);}
+
+
+
+
+export const getAnalyzeVisionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeVision>>, TError,{data: BodyType<GeminiVisionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeVision>>, TError,{data: BodyType<GeminiVisionInput>}, TContext> => {
+
+const mutationKey = ['analyzeVision'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeVision>>, {data: BodyType<GeminiVisionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeVision(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeVisionMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeVision>>>
+    export type AnalyzeVisionMutationBody = BodyType<GeminiVisionInput>
+    export type AnalyzeVisionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Analyze an image with Gemini Vision (SSE stream)
+ */
+export const useAnalyzeVision = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeVision>>, TError,{data: BodyType<GeminiVisionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeVision>>,
+        TError,
+        {data: BodyType<GeminiVisionInput>},
+        TContext
+      > => {
+      return useMutation(getAnalyzeVisionMutationOptions(options));
     }
 
 export const getGenerateGeminiImageUrl = () => {

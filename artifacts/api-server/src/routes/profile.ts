@@ -1,13 +1,24 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { profilesTable } from "@workspace/db";
-import {
-  CreateProfileBody,
-  UpdateProfileBody,
-} from "@workspace/api-zod";
+import { CreateProfileBody, UpdateProfileBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 
 const router = Router();
+
+const formatProfile = (p: typeof profilesTable.$inferSelect) => ({
+  id: p.id,
+  name: p.name,
+  age: p.age,
+  gender: p.gender,
+  learningStyle: p.learningStyle,
+  preferredLanguage: p.preferredLanguage,
+  activeMode: p.activeMode,
+  schoolLevel: p.schoolLevel,
+  learningGoal: p.learningGoal,
+  xpPoints: p.xpPoints,
+  createdAt: p.createdAt.toISOString(),
+});
 
 router.get("/profile", async (req, res) => {
   try {
@@ -15,17 +26,7 @@ router.get("/profile", async (req, res) => {
     if (profiles.length === 0) {
       return res.status(404).json({ error: "Profile not found" });
     }
-    const profile = profiles[0];
-    return res.json({
-      id: profile.id,
-      name: profile.name,
-      age: profile.age,
-      gender: profile.gender,
-      learningStyle: profile.learningStyle,
-      preferredLanguage: profile.preferredLanguage,
-      activeMode: profile.activeMode,
-      createdAt: profile.createdAt.toISOString(),
-    });
+    return res.json(formatProfile(profiles[0]));
   } catch (err) {
     req.log.error({ err }, "Error fetching profile");
     return res.status(500).json({ error: "Internal server error" });
@@ -49,20 +50,12 @@ router.post("/profile", async (req, res) => {
           learningStyle: parsed.data.learningStyle,
           preferredLanguage: parsed.data.preferredLanguage,
           activeMode: parsed.data.activeMode,
+          schoolLevel: parsed.data.schoolLevel ?? null,
+          learningGoal: parsed.data.learningGoal ?? null,
         })
         .where(eq(profilesTable.id, existing[0].id))
         .returning();
-      const profile = updated[0];
-      return res.status(201).json({
-        id: profile.id,
-        name: profile.name,
-        age: profile.age,
-        gender: profile.gender,
-        learningStyle: profile.learningStyle,
-        preferredLanguage: profile.preferredLanguage,
-        activeMode: profile.activeMode,
-        createdAt: profile.createdAt.toISOString(),
-      });
+      return res.status(201).json(formatProfile(updated[0]));
     }
     const inserted = await db
       .insert(profilesTable)
@@ -73,19 +66,11 @@ router.post("/profile", async (req, res) => {
         learningStyle: parsed.data.learningStyle,
         preferredLanguage: parsed.data.preferredLanguage,
         activeMode: parsed.data.activeMode,
+        schoolLevel: parsed.data.schoolLevel ?? null,
+        learningGoal: parsed.data.learningGoal ?? null,
       })
       .returning();
-    const profile = inserted[0];
-    return res.status(201).json({
-      id: profile.id,
-      name: profile.name,
-      age: profile.age,
-      gender: profile.gender,
-      learningStyle: profile.learningStyle,
-      preferredLanguage: profile.preferredLanguage,
-      activeMode: profile.activeMode,
-      createdAt: profile.createdAt.toISOString(),
-    });
+    return res.status(201).json(formatProfile(inserted[0]));
   } catch (err) {
     req.log.error({ err }, "Error creating profile");
     return res.status(500).json({ error: "Internal server error" });
@@ -109,23 +94,16 @@ router.patch("/profile", async (req, res) => {
     if (parsed.data.learningStyle !== undefined) updates.learningStyle = parsed.data.learningStyle;
     if (parsed.data.preferredLanguage !== undefined) updates.preferredLanguage = parsed.data.preferredLanguage;
     if (parsed.data.activeMode !== undefined) updates.activeMode = parsed.data.activeMode;
+    if (parsed.data.schoolLevel !== undefined) updates.schoolLevel = parsed.data.schoolLevel ?? null;
+    if (parsed.data.learningGoal !== undefined) updates.learningGoal = parsed.data.learningGoal ?? null;
+    if (parsed.data.xpPoints !== undefined) updates.xpPoints = parsed.data.xpPoints;
 
     const updated = await db
       .update(profilesTable)
       .set(updates)
       .where(eq(profilesTable.id, existing[0].id))
       .returning();
-    const profile = updated[0];
-    return res.json({
-      id: profile.id,
-      name: profile.name,
-      age: profile.age,
-      gender: profile.gender,
-      learningStyle: profile.learningStyle,
-      preferredLanguage: profile.preferredLanguage,
-      activeMode: profile.activeMode,
-      createdAt: profile.createdAt.toISOString(),
-    });
+    return res.json(formatProfile(updated[0]));
   } catch (err) {
     req.log.error({ err }, "Error updating profile");
     return res.status(500).json({ error: "Internal server error" });

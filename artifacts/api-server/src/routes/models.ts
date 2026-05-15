@@ -11,11 +11,16 @@ const formatModel = (m: typeof gemmaModelsTable.$inferSelect) => ({
   name: m.name,
   description: m.description,
   sizeGb: m.sizeGb,
+  ramRequiredGb: m.ramRequiredGb,
+  quantization: m.quantization,
+  huggingFaceUrl: m.huggingFaceUrl,
   isActive: m.isActive,
   isDownloaded: m.isDownloaded,
   downloadProgress: m.downloadProgress,
   recommendedFor: m.recommendedFor,
   paramCount: m.paramCount,
+  speed: m.speed,
+  quality: m.quality,
 });
 
 router.get("/models", async (req, res) => {
@@ -55,9 +60,7 @@ router.patch("/models/active", async (req, res) => {
     return res.status(400).json({ error: "Invalid request body" });
   }
   try {
-    await db
-      .update(gemmaModelsTable)
-      .set({ isActive: false });
+    await db.update(gemmaModelsTable).set({ isActive: false });
 
     const updated = await db
       .update(gemmaModelsTable)

@@ -154,6 +154,23 @@ paths:
           content:
             text/event-stream: {}
 
+  /gemini/vision:
+    post:
+      operationId: analyzeVision
+      tags: [gemini]
+      summary: Analyze an image with Gemini Vision (SSE stream)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeminiVisionInput"
+      responses:
+        "200":
+          description: SSE stream of vision analysis
+          content:
+            text/event-stream: {}
+
   /gemini/generate-image:
     post:
       operationId: generateGeminiImage
@@ -423,8 +440,33 @@ components:
           type: string
         userAge:
           type: ["integer", "null"]
+        schoolLevel:
+          type: ["string", "null"]
       required:
         - content
+        - mode
+
+    GeminiVisionInput:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded image data
+        mimeType:
+          type: string
+          description: Image MIME type (image/jpeg, image/png, etc.)
+        question:
+          type: string
+          description: What to ask about the image
+        mode:
+          type: string
+          description: Learning mode for response style
+        userAge:
+          type: ["integer", "null"]
+      required:
+        - imageBase64
+        - mimeType
+        - question
         - mode
 
     GeminiConversationWithMessages:
@@ -496,6 +538,12 @@ components:
           type: string
         activeMode:
           type: string
+        schoolLevel:
+          type: ["string", "null"]
+        learningGoal:
+          type: ["string", "null"]
+        xpPoints:
+          type: integer
         createdAt:
           type: string
           format: date-time
@@ -505,6 +553,7 @@ components:
         - learningStyle
         - preferredLanguage
         - activeMode
+        - xpPoints
         - createdAt
 
     UserProfileInput:
@@ -522,6 +571,10 @@ components:
           type: string
         activeMode:
           type: string
+        schoolLevel:
+          type: ["string", "null"]
+        learningGoal:
+          type: ["string", "null"]
       required:
         - name
         - learningStyle
@@ -543,6 +596,12 @@ components:
           type: string
         activeMode:
           type: string
+        schoolLevel:
+          type: ["string", "null"]
+        learningGoal:
+          type: ["string", "null"]
+        xpPoints:
+          type: integer
 
     LearningSession:
       type: object
@@ -600,6 +659,12 @@ components:
           type: string
         sizeGb:
           type: number
+        ramRequiredGb:
+          type: number
+        quantization:
+          type: string
+        huggingFaceUrl:
+          type: ["string", "null"]
         isActive:
           type: boolean
         isDownloaded:
@@ -610,15 +675,23 @@ components:
           type: string
         paramCount:
           type: string
+        speed:
+          type: string
+        quality:
+          type: string
       required:
         - id
         - name
         - description
         - sizeGb
+        - ramRequiredGb
+        - quantization
         - isActive
         - isDownloaded
         - recommendedFor
         - paramCount
+        - speed
+        - quality
 
     ActiveModelInput:
       type: object

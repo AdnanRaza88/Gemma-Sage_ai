@@ -9,7 +9,10 @@ export const profilesTable = pgTable("profiles", {
   gender: text("gender"),
   learningStyle: text("learning_style").notNull().default("visual"),
   preferredLanguage: text("preferred_language").notNull().default("english"),
-  activeMode: text("active_mode").notNull().default("learn"),
+  activeMode: text("active_mode").notNull().default("child"),
+  schoolLevel: text("school_level"),
+  learningGoal: text("learning_goal"),
+  xpPoints: integer("xp_points").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

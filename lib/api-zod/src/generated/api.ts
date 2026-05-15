@@ -95,6 +95,19 @@ export const SendGeminiMessageParams = zod.object({
 export const SendGeminiMessageBody = zod.object({
   "content": zod.string(),
   "mode": zod.string(),
+  "userAge": zod.number().nullish(),
+  "schoolLevel": zod.string().nullish()
+})
+
+
+/**
+ * @summary Analyze an image with Gemini Vision (SSE stream)
+ */
+export const AnalyzeVisionBody = zod.object({
+  "imageBase64": zod.string().describe('Base64-encoded image data'),
+  "mimeType": zod.string().describe('Image MIME type (image\/jpeg, image\/png, etc.)'),
+  "question": zod.string().describe('What to ask about the image'),
+  "mode": zod.string().describe('Learning mode for response style'),
   "userAge": zod.number().nullish()
 })
 
@@ -124,6 +137,9 @@ export const GetProfileResponse = zod.object({
   "learningStyle": zod.string(),
   "preferredLanguage": zod.string(),
   "activeMode": zod.string(),
+  "schoolLevel": zod.string().nullish(),
+  "learningGoal": zod.string().nullish(),
+  "xpPoints": zod.number(),
   "createdAt": zod.coerce.date()
 })
 
@@ -137,7 +153,9 @@ export const CreateProfileBody = zod.object({
   "gender": zod.string().nullish(),
   "learningStyle": zod.string(),
   "preferredLanguage": zod.string(),
-  "activeMode": zod.string()
+  "activeMode": zod.string(),
+  "schoolLevel": zod.string().nullish(),
+  "learningGoal": zod.string().nullish()
 })
 
 
@@ -150,7 +168,10 @@ export const UpdateProfileBody = zod.object({
   "gender": zod.string().nullish(),
   "learningStyle": zod.string().optional(),
   "preferredLanguage": zod.string().optional(),
-  "activeMode": zod.string().optional()
+  "activeMode": zod.string().optional(),
+  "schoolLevel": zod.string().nullish(),
+  "learningGoal": zod.string().nullish(),
+  "xpPoints": zod.number().optional()
 })
 
 export const UpdateProfileResponse = zod.object({
@@ -161,6 +182,9 @@ export const UpdateProfileResponse = zod.object({
   "learningStyle": zod.string(),
   "preferredLanguage": zod.string(),
   "activeMode": zod.string(),
+  "schoolLevel": zod.string().nullish(),
+  "learningGoal": zod.string().nullish(),
+  "xpPoints": zod.number(),
   "createdAt": zod.coerce.date()
 })
 
@@ -221,11 +245,16 @@ export const ListModelsResponseItem = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "sizeGb": zod.number(),
+  "ramRequiredGb": zod.number(),
+  "quantization": zod.string(),
+  "huggingFaceUrl": zod.string().nullish(),
   "isActive": zod.boolean(),
   "isDownloaded": zod.boolean(),
   "downloadProgress": zod.number().nullish(),
   "recommendedFor": zod.string(),
-  "paramCount": zod.string()
+  "paramCount": zod.string(),
+  "speed": zod.string(),
+  "quality": zod.string()
 })
 export const ListModelsResponse = zod.array(ListModelsResponseItem)
 
@@ -238,11 +267,16 @@ export const GetActiveModelResponse = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "sizeGb": zod.number(),
+  "ramRequiredGb": zod.number(),
+  "quantization": zod.string(),
+  "huggingFaceUrl": zod.string().nullish(),
   "isActive": zod.boolean(),
   "isDownloaded": zod.boolean(),
   "downloadProgress": zod.number().nullish(),
   "recommendedFor": zod.string(),
-  "paramCount": zod.string()
+  "paramCount": zod.string(),
+  "speed": zod.string(),
+  "quality": zod.string()
 })
 
 
@@ -258,11 +292,16 @@ export const SetActiveModelResponse = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "sizeGb": zod.number(),
+  "ramRequiredGb": zod.number(),
+  "quantization": zod.string(),
+  "huggingFaceUrl": zod.string().nullish(),
   "isActive": zod.boolean(),
   "isDownloaded": zod.boolean(),
   "downloadProgress": zod.number().nullish(),
   "recommendedFor": zod.string(),
-  "paramCount": zod.string()
+  "paramCount": zod.string(),
+  "speed": zod.string(),
+  "quality": zod.string()
 })
 
 

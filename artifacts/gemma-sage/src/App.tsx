@@ -16,6 +16,8 @@ import Models from "@/pages/models";
 import History from "@/pages/history";
 import Analytics from "@/pages/analytics";
 import Settings from "@/pages/settings";
+import Voice from "@/pages/voice";
+import Camera from "@/pages/camera";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,7 +47,17 @@ function AppContent() {
   }, [location, isLoading, isError, profile, setLocation]);
 
   if (isLoading) {
-    return <div className="h-screen w-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin w-8 h-8 text-primary" /></div>;
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-16 h-16">
+            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-400 to-blue-500 opacity-60 blur-lg animate-pulse" />
+            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-400 to-blue-500" />
+          </div>
+          <Loader2 className="animate-spin w-6 h-6 text-primary" />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -57,6 +69,8 @@ function AppContent() {
             <Route path="/home" component={Home} />
             <Route path="/chat/:conversationId" component={Chat} />
             <Route path="/sessions" component={Sessions} />
+            <Route path="/voice" component={Voice} />
+            <Route path="/camera" component={Camera} />
             <Route path="/models" component={Models} />
             <Route path="/history" component={History} />
             <Route path="/analytics" component={Analytics} />

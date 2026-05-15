@@ -16,5 +16,10 @@ export interface UserProfile {
   learningStyle: string;
   preferredLanguage: string;
   activeMode: string;
+  /** @nullable */
+  schoolLevel?: string | null;
+  /** @nullable */
+  learningGoal?: string | null;
+  xpPoints: number;
   createdAt: Date;
 }

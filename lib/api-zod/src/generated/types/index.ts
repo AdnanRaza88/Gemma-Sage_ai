@@ -16,6 +16,7 @@ export * from './geminiImageInput';
 export * from './geminiImageOutput';
 export * from './geminiMessage';
 export * from './geminiMessageInput';
+export * from './geminiVisionInput';
 export * from './gemmaModel';
 export * from './healthStatus';
 export * from './learningSession';

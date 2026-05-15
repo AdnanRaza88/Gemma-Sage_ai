@@ -11,4 +11,6 @@ export interface GeminiMessageInput {
   mode: string;
   /** @nullable */
   userAge?: number | null;
+  /** @nullable */
+  schoolLevel?: string | null;
 }

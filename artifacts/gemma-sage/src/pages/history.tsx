@@ -3,72 +3,102 @@ import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { MessageSquare, Trash2, ArrowRight } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { MessageSquare, Trash2, ChevronRight, History as HistoryIcon, Baby, Code, GraduationCap, Gamepad2, BookOpen } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+
+const MODE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
+  child:   { icon: Baby,           color: "text-pink-400",    bg: "bg-pink-400/10" },
+  teen:    { icon: Gamepad2,       color: "text-cyan-400",    bg: "bg-cyan-400/10" },
+  student: { icon: GraduationCap,  color: "text-violet-400",  bg: "bg-violet-400/10" },
+  pro:     { icon: Code,           color: "text-emerald-400", bg: "bg-emerald-400/10" },
+  learn:   { icon: BookOpen,       color: "text-blue-400",    bg: "bg-blue-400/10" },
+  build:   { icon: Code,           color: "text-purple-400",  bg: "bg-purple-400/10" },
+  kids:    { icon: Baby,           color: "text-green-400",   bg: "bg-green-400/10" },
+};
 
 export default function History() {
-  const { data: conversations = [] } = useListGeminiConversations();
-  const deleteConv = useDeleteGeminiConversation();
-  const queryClient = useQueryClient();
+  const { data: conversations = [], isLoading } = useListGeminiConversations();
+  const deleteConversation = useDeleteGeminiConversation();
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const handleDelete = async (id: number) => {
-    await deleteConv.mutateAsync({ id });
-    queryClient.invalidateQueries({ queryKey: ["/api/gemini/conversations"] });
+    if (!confirm("Delete this conversation?")) return;
+    setDeletingId(id);
+    await deleteConversation.mutateAsync({ id });
+    setDeletingId(null);
   };
 
-  const grouped = conversations.reduce((acc, conv) => {
-    const date = format(new Date(conv.createdAt), "MMMM d, yyyy");
-    if (!acc[date]) acc[date] = [];
-    acc[date].push(conv);
-    return acc;
-  }, {} as Record<string, typeof conversations>);
+  if (isLoading) {
+    return <div className="h-full flex items-center justify-center"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8 pt-12">
-      <div className="mb-12">
-        <h1 className="text-4xl font-serif font-bold mb-4">Memory Core</h1>
-        <p className="text-muted-foreground text-lg">Your past sessions and explorations.</p>
+    <div className="max-w-3xl mx-auto px-4 md:px-8 py-6 pb-28 md:pb-8 space-y-5">
+      <div className="flex items-center gap-3">
+        <HistoryIcon className="w-6 h-6 text-primary" />
+        <div>
+          <h1 className="text-2xl font-bold">Conversation History</h1>
+          <p className="text-muted-foreground text-sm">{conversations.length} conversation{conversations.length !== 1 ? "s" : ""}</p>
+        </div>
       </div>
 
-      {Object.keys(grouped).length === 0 ? (
-        <Card className="bg-card/30 border-dashed border-white/10 text-center py-12">
-          <CardContent>
-            <MessageSquare className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-bold mb-2">No history yet</h3>
-            <p className="text-muted-foreground mb-6">Start your first learning session to build memory.</p>
-            <Button asChild><Link href="/sessions">Start Learning</Link></Button>
-          </CardContent>
-        </Card>
+      {conversations.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
+          <MessageSquare className="w-16 h-16 text-primary/15" />
+          <div>
+            <p className="font-medium text-muted-foreground">No conversations yet</p>
+            <p className="text-sm text-muted-foreground/60 mt-1">Start a new session to begin learning</p>
+          </div>
+          <Link href="/sessions">
+            <Button className="rounded-xl mt-2">Start Learning</Button>
+          </Link>
+        </div>
       ) : (
-        <div className="space-y-8">
-          {Object.entries(grouped).map(([date, convs]) => (
-            <div key={date} className="space-y-4">
-              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider pl-2">{date}</h3>
-              <div className="grid gap-3">
-                {convs.map(conv => (
-                  <Card key={conv.id} className="bg-card/40 backdrop-blur-md border-white/5 hover:border-primary/50 transition-colors group">
-                    <CardContent className="p-0 flex items-center">
-                      <Link href={`/chat/${conv.id}`} className="flex-1 p-4 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                          <MessageSquare className="w-6 h-6 text-primary" />
+        <div className="space-y-2">
+          <AnimatePresence>
+            {conversations.map((conv, i) => {
+              const cfg = MODE_CONFIG[conv.mode] || MODE_CONFIG.student;
+              const ModeIcon = cfg.icon;
+              return (
+                <motion.div key={conv.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: -20, height: 0 }} transition={{ delay: i * 0.03 }}>
+                  <Card className="bg-card/35 backdrop-blur-sm border-white/6 hover:bg-card/50 hover:border-white/12 transition-all group">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl ${cfg.bg} flex items-center justify-center shrink-0`}>
+                          <ModeIcon className={`w-5 h-5 ${cfg.color}`} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-lg truncate">{conv.title}</h4>
-                          <p className="text-sm text-muted-foreground capitalize">{conv.mode} Mode</p>
+                          <p className="font-medium text-sm truncate">{conv.title}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className={`text-xs capitalize ${cfg.color}`}>{conv.mode}</span>
+                            <span className="text-xs text-muted-foreground">·</span>
+                            <span className="text-xs text-muted-foreground">{format(new Date(conv.createdAt), "MMM d, yyyy · h:mm a")}</span>
+                          </div>
                         </div>
-                        <ArrowRight className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </Link>
-                      <div className="p-4 pl-0">
-                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-destructive/20" onClick={() => handleDelete(conv.id)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                          <Button variant="ghost" size="icon" className="w-8 h-8 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-400/10"
+                            onClick={() => handleDelete(conv.id)} disabled={deletingId === conv.id}>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                          <Link href={`/chat/${conv.id}`}>
+                            <Button variant="ghost" size="icon" className="w-8 h-8 rounded-xl">
+                              <ChevronRight className="w-4 h-4" />
+                            </Button>
+                          </Link>
+                        </div>
+                        {/* Mobile-visible resume link */}
+                        <Link href={`/chat/${conv.id}`} className="md:hidden">
+                          <ChevronRight className="w-4 h-4 text-muted-foreground/50" />
+                        </Link>
                       </div>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
-            </div>
-          ))}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
     </div>

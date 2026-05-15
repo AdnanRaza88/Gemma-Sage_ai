@@ -11,10 +11,16 @@ export interface GemmaModel {
   name: string;
   description: string;
   sizeGb: number;
+  ramRequiredGb: number;
+  quantization: string;
+  /** @nullable */
+  huggingFaceUrl?: string | null;
   isActive: boolean;
   isDownloaded: boolean;
   /** @nullable */
   downloadProgress?: number | null;
   recommendedFor: string;
   paramCount: string;
+  speed: string;
+  quality: string;
 }

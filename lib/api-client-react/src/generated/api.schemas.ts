@@ -34,6 +34,21 @@ export interface GeminiMessageInput {
   mode: string;
   /** @nullable */
   userAge?: number | null;
+  /** @nullable */
+  schoolLevel?: string | null;
+}
+
+export interface GeminiVisionInput {
+  /** Base64-encoded image data */
+  imageBase64: string;
+  /** Image MIME type (image/jpeg, image/png, etc.) */
+  mimeType: string;
+  /** What to ask about the image */
+  question: string;
+  /** Learning mode for response style */
+  mode: string;
+  /** @nullable */
+  userAge?: number | null;
 }
 
 export interface GeminiConversationWithMessages {
@@ -68,6 +83,11 @@ export interface UserProfile {
   learningStyle: string;
   preferredLanguage: string;
   activeMode: string;
+  /** @nullable */
+  schoolLevel?: string | null;
+  /** @nullable */
+  learningGoal?: string | null;
+  xpPoints: number;
   createdAt: string;
 }
 
@@ -80,6 +100,10 @@ export interface UserProfileInput {
   learningStyle: string;
   preferredLanguage: string;
   activeMode: string;
+  /** @nullable */
+  schoolLevel?: string | null;
+  /** @nullable */
+  learningGoal?: string | null;
 }
 
 export interface UserProfileUpdate {
@@ -91,6 +115,11 @@ export interface UserProfileUpdate {
   learningStyle?: string;
   preferredLanguage?: string;
   activeMode?: string;
+  /** @nullable */
+  schoolLevel?: string | null;
+  /** @nullable */
+  learningGoal?: string | null;
+  xpPoints?: number;
 }
 
 export interface LearningSession {
@@ -125,12 +154,18 @@ export interface GemmaModel {
   name: string;
   description: string;
   sizeGb: number;
+  ramRequiredGb: number;
+  quantization: string;
+  /** @nullable */
+  huggingFaceUrl?: string | null;
   isActive: boolean;
   isDownloaded: boolean;
   /** @nullable */
   downloadProgress?: number | null;
   recommendedFor: string;
   paramCount: string;
+  speed: string;
+  quality: string;
 }
 
 export interface ActiveModelInput {

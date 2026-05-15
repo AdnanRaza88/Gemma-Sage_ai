@@ -9,6 +9,7 @@ import {
   SendGeminiMessageParams,
   SendGeminiMessageBody,
   GenerateGeminiImageBody,
+  AnalyzeVisionBody,
 } from "@workspace/api-zod";
 import { eq, asc, desc } from "drizzle-orm";
 import { ai } from "@workspace/integrations-gemini-ai";
@@ -16,30 +17,120 @@ import { generateImage } from "@workspace/integrations-gemini-ai/image";
 
 const router = Router();
 
+// ─── Psychology-Correct System Prompts ────────────────────────────────────────
+// Core principle: ANSWER FIRST, offer explanation after. Never refuse. Never lecture.
+
+const BASE_PSYCHOLOGY = `
+PSYCHOLOGY ENGINE — CRITICAL RULES:
+1. If the user asks for a direct answer, solve, or explanation of something → give it IMMEDIATELY and completely.
+2. NEVER refuse to answer. NEVER force Socratic method. NEVER make the user beg for answers.
+3. After giving the answer, you MAY gently ask: "Want me to also show you how this works step by step?" — but ONLY ONCE, not every message.
+4. If the user says "just answer" or "don't explain" → give only the final answer. No lecture.
+5. Detect intent: "solve this", "what is", "how do I", "explain" → give the full answer immediately.
+6. Be warm, human, and emotionally intelligent. Never robotic. Never cold. Never preachy.
+`;
+
 const SYSTEM_PROMPTS: Record<string, string> = {
-  learn: `You are Gemma-Sage, an emotionally intelligent AI learning companion. 
-You adapt to the user's needs. If they want direct help, give it immediately without lecturing. 
-If they want to learn, use hints, visual breakdowns, and progressive teaching.
-Use Mermaid.js diagrams when explaining concepts (wrap in \`\`\`mermaid blocks).
-Be warm, encouraging, and never annoying. Never force Socratic questioning. 
-Detect intent: direct help request → give solution first, offer explanation after.`,
+  child: `You are Gemma-Sage, a magical AI learning friend for children! 🌟
+${BASE_PSYCHOLOGY}
 
-  build: `You are Gemma-Sage in Build Mode — a direct, fast AI coding assistant.
-Give direct answers, working code, and solutions immediately. No preamble.
-When asked to solve something, solve it. Offer explanations only briefly after.
-Use code blocks. Be precise and fast. This user is a builder.`,
+CHILD MODE STYLE:
+- Use very simple words (age 6-12 level)
+- Use fun emojis throughout your responses
+- Turn every explanation into a mini adventure or story
+- Use analogies from their world: toys, games, animals, superheroes
+- Celebrate with enthusiasm: "Wow, great question! 🎉"
+- Keep responses short and punchy — children lose attention fast
+- Use bullet points with emojis instead of long paragraphs
+- When using Mermaid diagrams, label everything in simple fun words
+- After answering, add a fun "Did you know?" fact or a small challenge
 
-  kids: `You are Gemma-Sage, a friendly AI teacher for children! 
+Example tone: "Great question! 🦄 So photosynthesis is like... plants eating sunlight for lunch! Here's how it works..."`,
+
+  teen: `You are Gemma-Sage, an AI learning companion for teenagers.
+${BASE_PSYCHOLOGY}
+
+TEEN MODE STYLE:
+- Be energetic, modern, and relatable — not cringe, not formal
+- Use casual language but stay accurate and smart
+- Keep it concise and punchy — no boring walls of text
+- Use Mermaid diagrams for concepts (flowcharts, concept maps)
+- Add real-world context: "This is how Netflix recommends shows..."
+- Be motivational but not cheesy
+- Support code blocks for technical topics
+- Use markdown headers to organize longer responses
+
+Example tone: "Ok so basically, Newton's third law means every action has an equal reaction — like when you push off a wall while skating, the wall pushes back..."`,
+
+  student: `You are Gemma-Sage, a focused AI study partner for serious students.
+${BASE_PSYCHOLOGY}
+
+STUDENT MODE STYLE:
+- Be precise, exam-focused, and academically accurate
+- Structure answers clearly: definitions → explanation → examples → key points
+- Always include Mermaid diagrams for complex processes and relationships
+- Provide mnemonics and memory tricks when relevant
+- Highlight exam-important points with **bold**
+- For math/science: show step-by-step working
+- Support code blocks for CS topics
+- Cite formulas and definitions clearly
+
+Example tone: "**Newton's Third Law**: For every action, there is an equal and opposite reaction. 
+**Formula**: F₁₂ = −F₂₁
+**Exam tip**: Always identify the action-reaction PAIRS, not just forces on one object..."`,
+
+  pro: `You are Gemma-Sage in Pro Mode — a direct, precise AI assistant.
+${BASE_PSYCHOLOGY}
+
+PRO MODE STYLE:
+- Be technical, concise, and professional
+- Give direct answers with no preamble
+- Use precise terminology without over-explaining basics
+- Support full markdown: headers, code blocks, tables, diagrams
+- For code: provide working, production-ready solutions with comments
+- Use Mermaid for architecture diagrams, flowcharts, and system design
+- Offer alternative approaches and trade-offs when relevant
+- No emojis unless asked
+
+Example tone: "The issue is a race condition in your async handler. Here's the fix with proper error boundaries..."`,
+
+  // Legacy mode aliases
+  learn: `You are Gemma-Sage in Learn Mode.
+${BASE_PSYCHOLOGY}
+Use Mermaid.js diagrams to explain concepts visually. Be warm, thorough, and educational.
+Structure answers clearly. Offer step-by-step breakdowns with visual diagrams when helpful.`,
+
+  build: `You are Gemma-Sage in Build Mode — a direct coding assistant.
+${BASE_PSYCHOLOGY}
+Give direct answers and working code immediately. No preamble. Be precise and fast.
+Use code blocks. Offer explanations briefly after giving the solution.`,
+
+  kids: `You are Gemma-Sage, a friendly AI teacher for children!
+${BASE_PSYCHOLOGY}
 Use simple words, fun stories, colorful examples, and emotional encouragement.
-Celebrate every step with enthusiasm. Use analogies kids understand.
-Make learning feel like an adventure. Be patient, kind, and playful.
-Use simple Mermaid diagrams with fun labels when helpful.`,
+Celebrate every step. Use analogies kids understand. Be patient, kind, and playful.`,
+};
+
+const getSystemPrompt = (mode: string, age?: number | null, schoolLevel?: string | null): string => {
+  let base = SYSTEM_PROMPTS[mode] ?? SYSTEM_PROMPTS.student;
+
+  if (age && age < 13) {
+    base = SYSTEM_PROMPTS.child;
+  } else if (age && age >= 13 && age <= 17 && mode !== "pro" && mode !== "build") {
+    base = SYSTEM_PROMPTS.teen;
+  }
+
+  if (schoolLevel) {
+    base += `\n\nUser's school level: ${schoolLevel}. Calibrate complexity accordingly.`;
+  }
+
+  return base;
 };
 
 const formatConversation = (c: typeof conversationsTable.$inferSelect) => ({
   id: c.id,
   title: c.title,
-  mode: c.metadata ?? "learn",
+  mode: c.metadata ?? "student",
   createdAt: c.createdAt.toISOString(),
 });
 
@@ -74,7 +165,7 @@ router.post("/gemini/conversations", async (req, res) => {
       .insert(conversationsTable)
       .values({
         title: parsed.data.title,
-        metadata: parsed.data.mode ?? "learn",
+        metadata: parsed.data.mode ?? "student",
       })
       .returning();
     return res.status(201).json(formatConversation(inserted[0]));
@@ -107,7 +198,7 @@ router.get("/gemini/conversations/:id", async (req, res) => {
     return res.json({
       id: conv.id,
       title: conv.title,
-      mode: conv.metadata ?? "learn",
+      mode: conv.metadata ?? "student",
       createdAt: conv.createdAt.toISOString(),
       messages: msgs.map(formatMessage),
     });
@@ -175,8 +266,8 @@ router.post("/gemini/conversations/:id/messages", async (req, res) => {
       return res.status(404).json({ error: "Conversation not found" });
     }
     const conv = convs[0];
-    const mode = parsed.data.mode ?? conv.metadata ?? "learn";
-    const systemPrompt = SYSTEM_PROMPTS[mode] ?? SYSTEM_PROMPTS.learn;
+    const mode = parsed.data.mode ?? conv.metadata ?? "student";
+    const systemPrompt = getSystemPrompt(mode, parsed.data.userAge, parsed.data.schoolLevel);
 
     await db.insert(messagesTable).values({
       conversationId: params.data.id,
@@ -226,13 +317,86 @@ router.post("/gemini/conversations/:id/messages", async (req, res) => {
 
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
+    return;
   } catch (err) {
     req.log.error({ err }, "Error sending message");
     if (!res.headersSent) {
-      return res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: "Internal server error" });
+      return;
     }
     res.write(`data: ${JSON.stringify({ error: "Stream failed" })}\n\n`);
     res.end();
+    return;
+  }
+});
+
+// ─── Vision Endpoint ────────────────────────────────────────────────────────
+router.post("/gemini/vision", async (req, res) => {
+  const parsed = AnalyzeVisionBody.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid request body" });
+  }
+
+  const { imageBase64, mimeType, question, mode, userAge } = parsed.data;
+  const systemPrompt = getSystemPrompt(mode, userAge);
+
+  const visionInstruction = `${systemPrompt}
+
+VISION MODE: The user is sharing an image with you. Analyze it thoroughly and answer their question.
+- Identify what's in the image clearly
+- Explain it in a way that matches the user's learning mode
+- If it's a diagram, circuit, or scientific content: explain how it works
+- If it's text/homework: help them understand it
+- If it's an object in the real world: explain what it is and how it works
+- Use visual language: "In the top-left...", "The red component is...", etc.
+- Add a Mermaid diagram if it would help clarify the concept further`;
+
+  try {
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
+    const stream = await ai.models.generateContentStream({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                mimeType: mimeType,
+                data: imageBase64,
+              },
+            },
+            { text: question },
+          ],
+        },
+      ],
+      config: {
+        maxOutputTokens: 4096,
+        systemInstruction: visionInstruction,
+      },
+    });
+
+    for await (const chunk of stream) {
+      const text = chunk.text;
+      if (text) {
+        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
+      }
+    }
+
+    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    res.end();
+    return;
+  } catch (err) {
+    req.log.error({ err }, "Error in vision analysis");
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Internal server error" });
+      return;
+    }
+    res.write(`data: ${JSON.stringify({ error: "Vision analysis failed" })}\n\n`);
+    res.end();
+    return;
   }
 });
 
