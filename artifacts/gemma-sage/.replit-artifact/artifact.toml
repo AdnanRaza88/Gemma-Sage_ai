@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Gemma-Sage"
+version = "1.0.0"
+id = "artifacts/gemma-sage"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22295
+
+[services.development]
+run = "pnpm --filter @workspace/gemma-sage run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gemma-sage", "run", "build" ]
+publicDir = "artifacts/gemma-sage/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22295"
+BASE_PATH = "/"

@@ -3,13 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Gemma-Sage API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: gemini
+    description: Gemini AI chat and image operations
+  - name: profile
+    description: User profile and onboarding
+  - name: sessions
+    description: Learning sessions
+  - name: models
+    description: AI model management
+  - name: analytics
+    description: Learning analytics and progress
+
 paths:
   /healthz:
     get:
@@ -24,6 +35,325 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /gemini/conversations:
+    get:
+      operationId: listGeminiConversations
+      tags: [gemini]
+      summary: List all conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeminiConversation"
+    post:
+      operationId: createGeminiConversation
+      tags: [gemini]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeminiConversationInput"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiConversation"
+
+  /gemini/conversations/{id}:
+    get:
+      operationId: getGeminiConversation
+      tags: [gemini]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiError"
+    delete:
+      operationId: deleteGeminiConversation
+      tags: [gemini]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiError"
+
+  /gemini/conversations/{id}/messages:
+    get:
+      operationId: listGeminiMessages
+      tags: [gemini]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeminiMessage"
+    post:
+      operationId: sendGeminiMessage
+      tags: [gemini]
+      summary: Send a message and receive an AI response (SSE stream)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeminiMessageInput"
+      responses:
+        "200":
+          description: SSE stream of assistant response chunks
+          content:
+            text/event-stream: {}
+
+  /gemini/generate-image:
+    post:
+      operationId: generateGeminiImage
+      tags: [gemini]
+      summary: Generate an educational image from a text prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeminiImageInput"
+      responses:
+        "200":
+          description: Generated image data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiImageOutput"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiError"
+    post:
+      operationId: createProfile
+      tags: [profile]
+      summary: Create user profile (onboarding)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileInput"
+      responses:
+        "201":
+          description: Created profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List learning sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LearningSession"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new learning session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearningSessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningSession"
+
+  /sessions/{id}:
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update session (end time, rating, etc.)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearningSessionUpdate"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningSession"
+
+  /models:
+    get:
+      operationId: listModels
+      tags: [models]
+      summary: List available Gemma models with status
+      responses:
+        "200":
+          description: List of models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GemmaModel"
+
+  /models/active:
+    get:
+      operationId: getActiveModel
+      tags: [models]
+      summary: Get currently active model
+      responses:
+        "200":
+          description: Active model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GemmaModel"
+    patch:
+      operationId: setActiveModel
+      tags: [models]
+      summary: Set active model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActiveModelInput"
+      responses:
+        "200":
+          description: Updated active model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GemmaModel"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get learning analytics summary
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/streak:
+    get:
+      operationId: getLearningStreak
+      tags: [analytics]
+      summary: Get current learning streak
+      responses:
+        "200":
+          description: Learning streak data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningStreak"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +364,305 @@ components:
       required:
         - status
 
+    GeminiConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        mode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - mode
+        - createdAt
+
+    GeminiMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - createdAt
+
+    GeminiConversationInput:
+      type: object
+      properties:
+        title:
+          type: string
+        mode:
+          type: string
+      required:
+        - title
+        - mode
+
+    GeminiMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+        mode:
+          type: string
+        userAge:
+          type: ["integer", "null"]
+      required:
+        - content
+        - mode
+
+    GeminiConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        mode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/GeminiMessage"
+      required:
+        - id
+        - title
+        - mode
+        - createdAt
+        - messages
+
+    GeminiImageInput:
+      type: object
+      properties:
+        prompt:
+          type: string
+        style:
+          type: string
+      required:
+        - prompt
+
+    GeminiImageOutput:
+      type: object
+      properties:
+        b64_json:
+          type: string
+        mimeType:
+          type: string
+      required:
+        - b64_json
+        - mimeType
+
+    GeminiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        age:
+          type: ["integer", "null"]
+        gender:
+          type: ["string", "null"]
+        learningStyle:
+          type: string
+        preferredLanguage:
+          type: string
+        activeMode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - learningStyle
+        - preferredLanguage
+        - activeMode
+        - createdAt
+
+    UserProfileInput:
+      type: object
+      properties:
+        name:
+          type: string
+        age:
+          type: ["integer", "null"]
+        gender:
+          type: ["string", "null"]
+        learningStyle:
+          type: string
+        preferredLanguage:
+          type: string
+        activeMode:
+          type: string
+      required:
+        - name
+        - learningStyle
+        - preferredLanguage
+        - activeMode
+
+    UserProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        age:
+          type: ["integer", "null"]
+        gender:
+          type: ["string", "null"]
+        learningStyle:
+          type: string
+        preferredLanguage:
+          type: string
+        activeMode:
+          type: string
+
+    LearningSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        mode:
+          type: string
+        durationMinutes:
+          type: ["integer", "null"]
+        rating:
+          type: ["integer", "null"]
+        conversationId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - topic
+        - mode
+        - createdAt
+
+    LearningSessionInput:
+      type: object
+      properties:
+        topic:
+          type: string
+        mode:
+          type: string
+        conversationId:
+          type: ["integer", "null"]
+      required:
+        - topic
+        - mode
+
+    LearningSessionUpdate:
+      type: object
+      properties:
+        durationMinutes:
+          type: ["integer", "null"]
+        rating:
+          type: ["integer", "null"]
+
+    GemmaModel:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        sizeGb:
+          type: number
+        isActive:
+          type: boolean
+        isDownloaded:
+          type: boolean
+        downloadProgress:
+          type: ["number", "null"]
+        recommendedFor:
+          type: string
+        paramCount:
+          type: string
+      required:
+        - id
+        - name
+        - description
+        - sizeGb
+        - isActive
+        - isDownloaded
+        - recommendedFor
+        - paramCount
+
+    ActiveModelInput:
+      type: object
+      properties:
+        modelId:
+          type: string
+      required:
+        - modelId
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        totalSessions:
+          type: integer
+        totalMinutes:
+          type: integer
+        totalConversations:
+          type: integer
+        favoriteMode:
+          type: string
+        averageRating:
+          type: ["number", "null"]
+        topicsExplored:
+          type: integer
+      required:
+        - totalSessions
+        - totalMinutes
+        - totalConversations
+        - favoriteMode
+        - topicsExplored
+
+    LearningStreak:
+      type: object
+      properties:
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        lastActiveDate:
+          type: ["string", "null"]
+          format: date-time
+        todayMinutes:
+          type: integer
+      required:
+        - currentStreak
+        - longestStreak
+        - todayMinutes
